@@ -212,16 +212,18 @@ async def test_finalize_retries_then_terminalizes_and_completes_batch(tmp_path) 
         result=None,
         result_preview=None,
         result_truncated=False,
-        error="temporary",
-        stop_reason=None,
+        error="Reached max_turns=1",
+        stop_reason="turn_capped",
         token_usage=None,
         model_name="model-a",
         completed_at=now,
     )
     item = (await repo.list_items("batch-1", user_id="user-1"))[0]
     assert item["status"] == "queued"
+    assert (item["error"], item["stop_reason"]) == ("Reached max_turns=1", "turn_capped")
 
     second = (await repo.claim_items(now=now + timedelta(seconds=1), lease_owner="worker-2", lease_seconds=60, limit=1))[0]
+    assert (second["error"], second["stop_reason"]) == (None, None)
     await repo.finalize_item(
         second["id"],
         lease_owner="worker-2",
@@ -582,8 +584,8 @@ async def test_retry_item_keeps_paused_batch_paused_until_resume(tmp_path) -> No
         result=None,
         result_preview=None,
         result_truncated=False,
-        error="permanent",
-        stop_reason=None,
+        error="Reached max_turns=1",
+        stop_reason="turn_capped",
         token_usage=None,
         model_name="model-a",
         completed_at=now,
@@ -598,6 +600,7 @@ async def test_retry_item_keeps_paused_batch_paused_until_resume(tmp_path) -> No
     assert retried["status"] == "pending"
     assert retried["attempt"] == 0
     assert retried["error"] is None
+    assert (retried["stop_reason"], retried["started_at"]) == (None, None)
     batch = await repo.get_batch("batch-1", user_id="user-1")
     assert batch is not None and batch["status"] == "paused"
     assert batch["counts"]["pending"] == 1
