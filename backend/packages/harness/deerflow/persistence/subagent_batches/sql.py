@@ -922,6 +922,7 @@ class SubagentBatchRepository:
                             started_at=now,
                             updated_at=now,
                             error=None,
+                            stop_reason=None,
                             not_before=None,
                         )
                         .execution_options(synchronize_session=False)
@@ -1383,7 +1384,9 @@ class SubagentBatchRepository:
                     retry_generation=(generation or 0) + 1,
                     attempt_id=None,
                     dispatch_started_at=None,
+                    started_at=None,
                     error=None,
+                    stop_reason=None,
                     result=None,
                     result_artifact=None,
                     result_preview=None,
